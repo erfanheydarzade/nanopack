@@ -42,6 +42,15 @@ go run github.com/nanopack/nanopack/cmd/bingen -type=SendPacket sendpacket.go
 # writes sendpacket_nanopack.go alongside it
 ```
 
+> **Note:** The `-type` and file argument are optional. If you run `bingen`
+> with no arguments, it scans the **entire project** for `//nanopack:schema`
+> tags and regenerates the matching `_nanopack.go` file for every tagged
+> struct it finds — existing generated files are overwritten in place.
+>
+> ```sh
+> go run github.com/nanopack/nanopack/cmd/bingen
+> ```
+
 Use it:
 
 ```go
