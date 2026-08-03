@@ -21,7 +21,7 @@ every allocation costs something.
 ## Install
 
 ```sh
-go get github.com/nanopack/nanopack
+go get github.com/erfanheydarzade/nanopack
 ```
 
 ## Quick start
@@ -38,7 +38,7 @@ type SendPacket struct {
 ```
 
 ```sh
-go run github.com/nanopack/nanopack/cmd/bingen -type=SendPacket sendpacket.go
+go run github.com/erfanheydarzade/nanopack/cmd/bingen -type=SendPacket sendpacket.go
 # writes sendpacket_nanopack.go alongside it
 ```
 
@@ -48,7 +48,7 @@ go run github.com/nanopack/nanopack/cmd/bingen -type=SendPacket sendpacket.go
 > struct it finds — existing generated files are overwritten in place.
 >
 > ```sh
-> go run github.com/nanopack/nanopack/cmd/bingen
+> go run github.com/erfanheydarzade/nanopack/cmd/bingen
 > ```
 
 Use it:
