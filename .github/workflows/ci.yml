@@ -26,7 +26,12 @@ jobs:
       - name: Verify go.mod / go.sum are tidy
         run: |
           go mod tidy
-          git diff --exit-code go.mod go.sum
+          # Only fail on go.mod changes; go.sum may not exist yet (no deps) or may be optional
+          if [ -f go.sum ]; then
+            git diff --exit-code go.mod go.sum
+          else
+            git diff --exit-code go.mod
+          fi
 
       - name: go vet
         run: go vet ./...
@@ -34,5 +39,17 @@ jobs:
       - name: Build
         run: go build ./...
 
+      - name: Lint (optional)
+        if: hashFiles('.golangci.yml', '.golangci.yaml') != ''
+        run: |
+          go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+          golangci-lint run ./...
+        continue-on-error: true
+
       - name: Test
-        run: go test ./... -v
+        run: |
+          if [ -n "$(find . -name '*_test.go' -print -quit)" ]; then
+            go test ./... -v
+          else
+            echo "No test files found, skipping tests."
+          fi
