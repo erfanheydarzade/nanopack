@@ -221,10 +221,8 @@ func generateForFile(srcPath string, wantTypes map[string]bool, errorIfEmpty boo
 		return 0, fmt.Errorf("no `bin:\"N\"` tagged struct types found in %s", srcPath)
 	}
 
-	modulePath := findModulePath(filepath.Dir(srcPath))
-
 	pkgName := f.Name.Name
-	out, err := generate(pkgName, modulePath, targets)
+	out, err := generate(pkgName, nanopackImportPath, targets)
 	if err != nil {
 		return 0, err
 	}
@@ -239,37 +237,17 @@ func generateForFile(srcPath string, wantTypes map[string]bool, errorIfEmpty boo
 	return len(targets), nil
 }
 
-// defaultModulePath is used only as a last-resort fallback when no go.mod
-// can be found above the source file (e.g. in isolated tests). Real
-// projects always resolve their own module path from go.mod instead.
-const defaultModulePath = "github.com/nanopack/nanopack"
-
-// findModulePath walks upward from dir looking for the nearest go.mod and
-// returns the module path declared in it. This is what makes the
-// generated code's import line correct regardless of which module the
-// project actually lives in, instead of hardcoding one repo's path.
-func findModulePath(dir string) string {
-	dir, err := filepath.Abs(dir)
-	if err != nil {
-		return defaultModulePath
-	}
-	for {
-		modFile := filepath.Join(dir, "go.mod")
-		if data, err := os.ReadFile(modFile); err == nil {
-			for _, line := range strings.Split(string(data), "\n") {
-				line = strings.TrimSpace(line)
-				if strings.HasPrefix(line, "module ") {
-					return strings.TrimSpace(strings.TrimPrefix(line, "module"))
-				}
-			}
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return defaultModulePath
-		}
-		dir = parent
-	}
-}
+// nanopackImportPath is the published import path of the nanopack
+// library itself. Generated code always imports this path so it can
+// call into nanopack.Encoder / nanopack.FieldID / nanopack.ErrShortBody,
+// regardless of what module the *calling* project (the one running
+// bingen) happens to be named.
+//
+// This must never be derived from the caller's own go.mod — doing that
+// was the bug that caused "import cycle not allowed" / "undefined:
+// nanopack" errors when bingen ran inside a project whose own module
+// path got mistakenly used as the import for the generated file.
+const nanopackImportPath = "github.com/erfanheydarzade/nanopack"
 
 // extractTarget pulls the bin:"N" tagged fields out of a struct type. A
 // struct with no bin-tagged fields is not a target and ok is returned
