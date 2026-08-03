@@ -5,7 +5,7 @@ package sendpacket
 import (
 	"encoding/binary"
 
-	"github.com/nanopack/nanopack"
+	"github.com/erfanheydarzade/nanopack"
 )
 
 // Field ID constants for SendPacket, matching its `bin:"N"` struct tags.

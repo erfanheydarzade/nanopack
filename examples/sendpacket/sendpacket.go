@@ -5,7 +5,7 @@
 // needing to run the generator yourself.
 package sendpacket
 
-import "github.com/nanopack/nanopack"
+import "github.com/erfanheydarzade/nanopack"
 
 // RelaySchema identifies this packet type on the wire (for WrapPacket's
 // schemaID) and would be used if you preferred the name-based

@@ -21,7 +21,7 @@
 //
 // Usage:
 //
-//	//go:generate go run github.com/nanopack/nanopack/cmd/bingen
+//	//go:generate go run github.com/erfanheydarzade/nanopack/cmd/bingen
 //	bingen                    // scan the whole project from cwd, generate for every tagged struct found
 //	bingen ./...              // same, explicit
 //	bingen ./internal/proto   // scan just one directory tree

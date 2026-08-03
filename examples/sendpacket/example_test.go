@@ -3,8 +3,8 @@ package sendpacket_test
 import (
 	"fmt"
 
-	"github.com/nanopack/nanopack"
-	"github.com/nanopack/nanopack/examples/sendpacket"
+	"github.com/erfanheydarzade/nanopack"
+	"github.com/erfanheydarzade/nanopack/examples/sendpacket"
 )
 
 // Example_generated shows the fully generated, reflection-free path: no
