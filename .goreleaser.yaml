@@ -1,0 +1,140 @@
+# GoReleaser config for nanopack.
+#
+# nanopack is a library first — you consume it with `go get` — so the star
+# of a release is the source code itself (Go modules resolve the version
+# tag directly; no prebuilt library artifact is needed). What DOES benefit
+# from prebuilt binaries is `bingen`, the code generator under cmd/bingen:
+# this config cross-compiles it for every supported OS/arch, packages each
+# as a .tar.gz (.zip on Windows) plus a raw binary, generates a
+# checksums.txt, and writes a changelog grouped from Conventional-Commit
+# messages.
+#
+# Someone who just wants the library ignores all of this and runs
+# `go get github.com/erfanheydarzade/nanopack@vX.Y.Z`. Someone who wants
+# the generator without a Go toolchain grabs a bingen archive from the
+# release page.
+#
+# Local test run (builds into ./dist, publishes nothing):
+#   goreleaser release --snapshot --clean
+version: 2
+project_name: nanopack
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: bingen
+    main: ./cmd/bingen
+    binary: bingen
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/erfanheydarzade/nanopack/internal/buildinfo.Version={{.Version}}
+      - -X github.com/erfanheydarzade/nanopack/internal/buildinfo.Commit={{.ShortCommit}}
+      - -X github.com/erfanheydarzade/nanopack/internal/buildinfo.Date={{.Date}}
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+      - arm
+    goarm:
+      - "7"
+    ignore:
+      # darwin/arm (32-bit) and windows/arm* are not meaningful targets.
+      - goos: darwin
+        goarch: arm
+      - goos: windows
+        goarch: arm
+      - goos: windows
+        goarch: arm64
+
+archives:
+  # Packaged archive: the bingen binary plus the docs you'd want next to
+  # it. This is the "download, extract, read the README" option.
+  - id: bingen-archive
+    ids: [bingen]
+    name_template: >-
+      bingen_{{ .Version }}_{{ .Os }}_{{ .Arch }}{{ with .Arm }}v{{ . }}{{ end }}
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - README.md
+      - LICENSE
+
+  # Raw, unpacked binary for people who'd rather download-and-run than
+  # download-extract-move. Same naming scheme; the native extension
+  # (.exe on Windows) is appended automatically. Uploaded alongside the
+  # archives above.
+  - id: bingen-binary
+    ids: [bingen]
+    name_template: >-
+      bingen_{{ .Version }}_{{ .Os }}_{{ .Arch }}{{ with .Arm }}v{{ . }}{{ end }}
+    formats: [binary]
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  # A concise, human-clean release body instead of the raw commit log:
+  # grouped by type, with merge commits and CI/chore noise filtered out.
+  sort: asc
+  use: github
+  filters:
+    exclude:
+      - "^Merge pull request"
+      - "^Merge branch"
+      - "^ci:"
+      - "^test:"
+      - "^chore\\(deps\\):"
+      - "^chore: bump"
+  groups:
+    - title: "Features"
+      regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
+      order: 0
+    - title: "Fixes"
+      regexp: '^.*?fix(\([[:word:]]+\))??!?:.+$'
+      order: 1
+    - title: "Documentation"
+      regexp: '^.*?docs(\([[:word:]]+\))??!?:.+$'
+      order: 2
+    - title: "Build & tooling"
+      regexp: '^.*?(build|perf|refactor)(\([[:word:]]+\))??!?:.+$'
+      order: 3
+    - title: "Other"
+      order: 999
+
+release:
+  name_template: "nanopack {{ .Version }}"
+  header: |
+    ## nanopack {{ .Version }}
+
+    A compact, embedded-friendly binary wire format for Go, plus `bingen`,
+    the reflection-free marshaller generator.
+
+    ### Using the library
+
+    ```sh
+    go get github.com/erfanheydarzade/nanopack@{{ .Tag }}
+    ```
+
+    ### Using the `bingen` generator
+
+    Either install it with Go:
+
+    ```sh
+    go install github.com/erfanheydarzade/nanopack/cmd/bingen@{{ .Tag }}
+    ```
+
+    …or grab a prebuilt binary for your platform from the assets below
+    (`bingen_{{ .Version }}_<os>_<arch>`), no Go toolchain required.
+  footer: |
+    **Full Changelog**: https://github.com/erfanheydarzade/nanopack/compare/{{ .PreviousTag }}...{{ .Tag }}

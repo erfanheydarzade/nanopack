@@ -26,6 +26,7 @@
 //	bingen ./...              // same, explicit
 //	bingen ./internal/proto   // scan just one directory tree
 //	bingen -type=SendPacket input.go   // single-file mode, unchanged
+//	bingen version            // print bingen's build info and exit
 //
 // With no arguments (or "./..."), bingen walks the project recursively,
 // skipping hidden directories, "vendor", and previously generated
@@ -55,9 +56,24 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+
+	"github.com/erfanheydarzade/nanopack/internal/buildinfo"
 )
 
 func main() {
+	// `bingen version` (or -version/--version/-v) prints the generator's
+	// build info and exits, so a checked-in generated file can be traced
+	// back to the exact bingen build that produced it. Handled before flag
+	// parsing, and only when it's the sole argument, so it never shadows a
+	// real path argument.
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "version", "-version", "--version", "-v":
+			fmt.Println("bingen " + buildinfo.String())
+			return
+		}
+	}
+
 	var typeList string
 	flag.StringVar(&typeList, "type", "", "comma-separated list of struct type names to generate for (default: all tagged types found)")
 	flag.Parse()
