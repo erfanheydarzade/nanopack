@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/erfanheydarzade/nanopack/security/advisories/new
+    about: Report parser panics or memory-safety issues privately, not as a public issue.
+  - name: Question or usage help
+    url: https://github.com/erfanheydarzade/nanopack/discussions
+    about: Ask how to use nanopack, wire up bingen, or design a schema.

@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest a new field type, API, or capability for the library or bingen.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        nanopack stays small on purpose. The best feature requests explain
+        the concrete use case, not just the abstract capability — and keep
+        wire compatibility in mind (existing field/schema IDs never change
+        meaning).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: The use case first. What are you building, and where does nanopack get in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What API, field type, or behavior would you add? Sketch the signature or struct tag if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Can this be done today with the name-based Encoder/Decode path, or a hand-written BinMarshalerID?
+    validations:
+      required: false
+  - type: checkboxes
+    id: compat
+    attributes:
+      label: Compatibility
+      options:
+        - label: This change does not renumber or repurpose any existing `bin:"N"` field ID or schema ID.
+          required: true

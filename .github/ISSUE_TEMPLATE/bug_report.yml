@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a defect — a wrong result, a panic on some input, or a build failure.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! If this is a **security** issue (a parser
+        panic or memory-safety problem on hostile input), please use a
+        private [security advisory](https://github.com/erfanheydarzade/nanopack/security/advisories/new)
+        instead of a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: nanopack version / commit
+      placeholder: "v1.2.0 or a commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: go-version
+    attributes:
+      label: Go version
+      placeholder: "output of `go version`"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you observe? Include the full error or panic stack trace if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest struct/schema/buffer and code that triggers it. Paste as a Go snippet if you can.
+      render: go
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
