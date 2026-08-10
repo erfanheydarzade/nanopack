@@ -172,3 +172,46 @@ func TestGeneratedDoesNotContainImportsForUnusedPackages(t *testing.T) {
 		t.Errorf("unexpected json import in generated output")
 	}
 }
+
+// TestMultipleNumericFieldsGetSeparateBuffers is a regression guard for a
+// data-corruption bug: an earlier generator handed every fixed-width
+// numeric field the SAME shared `scratch` array. Because Encoder.AddID
+// keeps the slice by reference and only concatenates at Bytes() time, the
+// second numeric field's PutUintN overwrote the first field's bytes before
+// they were serialized — silently corrupting any struct with two or more
+// numeric fields on the wire.
+//
+// The fix gives each numeric field its own `var b<Field> [N]byte`. This
+// test asserts, at the source level, that (a) there is no shared `scratch`
+// buffer and (b) each numeric field declares a distinct backing array.
+func TestMultipleNumericFieldsGetSeparateBuffers(t *testing.T) {
+	src := `package pkgtest
+
+//nanopack:schema id=5
+type Multi struct {
+	A uint64 ` + "`bin:\"1\"`" + `
+	B uint32 ` + "`bin:\"2\"`" + `
+	C uint16 ` + "`bin:\"3\"`" + `
+}
+`
+	path := writeTempSource(t, src)
+	if err := run(path, nil); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	out := readGenerated(t, path)
+
+	if strings.Contains(out, "scratch") {
+		t.Errorf("generated marshaller still uses a shared 'scratch' buffer:\n%s", out)
+	}
+	for _, want := range []string{"var bA [8]byte", "var bB [4]byte", "var bC [2]byte"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("expected each numeric field to get its own buffer %q; got:\n%s", want, out)
+		}
+	}
+	// The three distinct arrays must each be added by reference.
+	for _, want := range []string{"e.AddID(MultiFieldA, bA[:])", "e.AddID(MultiFieldB, bB[:])", "e.AddID(MultiFieldC, bC[:])"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("expected %q in generated output; got:\n%s", want, out)
+		}
+	}
+}

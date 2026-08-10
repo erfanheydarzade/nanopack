@@ -17,12 +17,11 @@ const (
 
 // MarshalBinID implements nanopack.BinMarshalerID.
 func (p *SendPacket) MarshalBinID(e *nanopack.Encoder) error {
-	var scratch [8]byte
 	e.AddID(SendPacketFieldMailbox, p.Mailbox)
 	e.AddID(SendPacketFieldMessage, p.Message)
-	if _, err := e.AddUint64ID(SendPacketFieldTime, p.Time, scratch[:]); err != nil {
-		return err
-	}
+	var bTime [8]byte
+	binary.BigEndian.PutUint64(bTime[:], p.Time)
+	e.AddID(SendPacketFieldTime, bTime[:])
 	return nil
 }
 
