@@ -1,2 +1,24 @@
-# Auto detect text files and perform LF normalization
+# Normalize line endings: text files are stored as LF in the repo.
 * text=auto
+
+# Go tooling (gofmt) always emits LF; pin these explicitly so a CRLF
+# checkout on Windows never makes `gofmt -l` flag every file or produces a
+# noisy diff. Generated files are pinned too so bingen's LF output stays
+# byte-stable across platforms.
+*.go text eol=lf
+*.mod text eol=lf
+*.sum text eol=lf
+
+# Shell scripts must stay LF or they break when run on Linux/macOS.
+*.sh text eol=lf
+
+# Docs and config: keep LF for consistent diffs.
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Let Git treat these as binary (no EOL munging, no diff noise).
+*.png binary
+*.jpg binary
+*.gz binary
+*.zip binary

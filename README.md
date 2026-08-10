@@ -1,5 +1,12 @@
 # nanopack
 
+[![CI](https://github.com/erfanheydarzade/nanopack/actions/workflows/ci.yml/badge.svg)](https://github.com/erfanheydarzade/nanopack/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/erfanheydarzade/nanopack.svg)](https://pkg.go.dev/github.com/erfanheydarzade/nanopack)
+[![Go Report Card](https://goreportcard.com/badge/github.com/erfanheydarzade/nanopack)](https://goreportcard.com/report/github.com/erfanheydarzade/nanopack)
+[![Go Version](https://img.shields.io/badge/go-1.21%2B-00ADD8?logo=go)](go.mod)
+[![Release](https://img.shields.io/github/v/release/erfanheydarzade/nanopack)](https://github.com/erfanheydarzade/nanopack/releases)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 NanoPack serializes Go structs into a compact binary format optimized
 for embedded devices and low-bandwidth links, plus a code generator so
 the reflection-free hot path is never hand-written.
@@ -20,9 +27,23 @@ every allocation costs something.
 
 ## Install
 
+The library — add it to your module and import it:
+
 ```sh
 go get github.com/erfanheydarzade/nanopack
 ```
+
+The `bingen` code generator — install the CLI with Go:
+
+```sh
+go install github.com/erfanheydarzade/nanopack/cmd/bingen@latest
+```
+
+…or, if you'd rather not build it, download a prebuilt `bingen` binary for
+your platform from the [Releases page](https://github.com/erfanheydarzade/nanopack/releases)
+(Linux/macOS/Windows, amd64/arm64/armv7). Verify a build with
+`bingen version`. See [`docs/RELEASING.md`](docs/RELEASING.md) for how
+releases are cut.
 
 ## Quick start
 
@@ -148,12 +169,54 @@ text parsing, no `strconv`. Integers travel as raw big-endian bytes.
 ## Testing
 
 ```sh
-go test ./...
+go test ./...          # unit, example, and generator tests
+go test -race ./...    # race detector (needs cgo/gcc)
+go test -bench=. .     # allocation-aware benchmarks (-benchmem is on)
 ```
 
 Tests cover encode/decode round-trips, the envelope (wrap/unwrap,
 multi-packet buffers, bad magic/CRC/version, truncated buffers), varint
-edge cases, adversarial/malformed payloads, and the generator itself.
+edge cases, adversarial/malformed payloads, and the generator itself —
+including an end-to-end test that generates code for every supported field
+type, compiles it, and round-trips a value through it.
+
+**Fuzzing.** The parsers are fuzzed with Go's native fuzzing; the seed
+corpus also runs as ordinary cases on every `go test`. The core invariant
+matches [`SECURITY.md`](.github/SECURITY.md): no input, however malformed,
+may make a parser panic — it must return an error.
+
+```sh
+go test -fuzz=FuzzDecodeID -fuzztime=30s .
+go test -fuzz=FuzzUnwrapPacket -fuzztime=30s .
+```
+
+## Versioning & releases
+
+nanopack follows [semantic versioning](https://semver.org). Because it's a
+library, a release *is* the git tag — `go get github.com/erfanheydarzade/nanopack@vX.Y.Z`
+resolves it directly, no downloaded artifact required. Each tagged release
+also ships prebuilt `bingen` binaries on the
+[Releases page](https://github.com/erfanheydarzade/nanopack/releases) with
+an auto-generated, grouped changelog.
+
+Two independent version numbers matter here — don't confuse them:
+
+- The **module version** (`vX.Y.Z` git tag) — the released code.
+- The **wire protocol version** (`ProtocolVersionMajor`/`Minor` in the
+  envelope) — the on-the-wire format. This only moves when the framing
+  changes, and is what lets old and new binaries decide whether they can
+  talk to each other. See [Wire compatibility notes](#wire-compatibility-notes).
+
+Releases are cut with one button — see [`docs/RELEASING.md`](docs/RELEASING.md).
+
+## Contributing
+
+Small, focused PRs welcome. The one rule that matters most: **never break
+the wire format** — field IDs and schema IDs are permanent once shipped.
+See [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) for setup, the
+conventional-commit convention the changelog depends on, and the
+hostile-input testing expectations. Found a parser panic on crafted input?
+That's a [security report](.github/SECURITY.md), not a public issue.
 
 ## License
 

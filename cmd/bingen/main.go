@@ -26,6 +26,7 @@
 //	bingen ./...              // same, explicit
 //	bingen ./internal/proto   // scan just one directory tree
 //	bingen -type=SendPacket input.go   // single-file mode, unchanged
+//	bingen version            // print bingen's build info and exit
 //
 // With no arguments (or "./..."), bingen walks the project recursively,
 // skipping hidden directories, "vendor", and previously generated
@@ -55,9 +56,24 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+
+	"github.com/erfanheydarzade/nanopack/internal/buildinfo"
 )
 
 func main() {
+	// `bingen version` (or -version/--version/-v) prints the generator's
+	// build info and exits, so a checked-in generated file can be traced
+	// back to the exact bingen build that produced it. Handled before flag
+	// parsing, and only when it's the sole argument, so it never shadows a
+	// real path argument.
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "version", "-version", "--version", "-v":
+			fmt.Println("bingen " + buildinfo.String())
+			return
+		}
+	}
+
 	var typeList string
 	flag.StringVar(&typeList, "type", "", "comma-separated list of struct type names to generate for (default: all tagged types found)")
 	flag.Parse()
@@ -368,19 +384,14 @@ func writeTarget(buf *bytes.Buffer, tg target) {
 	}
 	fmt.Fprintf(buf, ")\n\n")
 
-	// MarshalBinID
+	// MarshalBinID. Each fixed-width numeric field gets its OWN scratch
+	// array, never a shared one. The Encoder stores whatever slice we hand
+	// it by reference and only concatenates the bodies at Bytes() time, so
+	// a single shared buffer would let a later numeric field overwrite an
+	// earlier field's bytes before they were ever serialized. Distinct
+	// per-field arrays make that aliasing impossible.
 	fmt.Fprintf(buf, "// MarshalBinID implements nanopack.BinMarshalerID.\n")
 	fmt.Fprintf(buf, "func (p *%s) MarshalBinID(e *nanopack.Encoder) error {\n", tg.Name)
-	needsScratch := false
-	for _, f := range tg.Fields {
-		switch f.Type {
-		case "uint64", "uint32", "uint16":
-			needsScratch = true
-		}
-	}
-	if needsScratch {
-		fmt.Fprintf(buf, "\tvar scratch [8]byte\n")
-	}
 	for _, f := range tg.Fields {
 		switch f.Type {
 		case "[]byte":
@@ -388,14 +399,14 @@ func writeTarget(buf *bytes.Buffer, tg target) {
 		case "string":
 			fmt.Fprintf(buf, "\te.AddID(%sField%s, []byte(p.%s))\n", tg.Name, f.GoName, f.GoName)
 		case "uint64":
-			fmt.Fprintf(buf, "\tif _, err := e.AddUint64ID(%sField%s, p.%s, scratch[:]); err != nil {\n\t\treturn err\n\t}\n",
-				tg.Name, f.GoName, f.GoName)
+			fmt.Fprintf(buf, "\tvar b%s [8]byte\n\tbinary.BigEndian.PutUint64(b%s[:], p.%s)\n\te.AddID(%sField%s, b%s[:])\n",
+				f.GoName, f.GoName, f.GoName, tg.Name, f.GoName, f.GoName)
 		case "uint32":
-			fmt.Fprintf(buf, "\tif _, err := e.AddUint32ID(%sField%s, p.%s, scratch[:4]); err != nil {\n\t\treturn err\n\t}\n",
-				tg.Name, f.GoName, f.GoName)
+			fmt.Fprintf(buf, "\tvar b%s [4]byte\n\tbinary.BigEndian.PutUint32(b%s[:], p.%s)\n\te.AddID(%sField%s, b%s[:])\n",
+				f.GoName, f.GoName, f.GoName, tg.Name, f.GoName, f.GoName)
 		case "uint16":
-			fmt.Fprintf(buf, "\tbinary.BigEndian.PutUint16(scratch[:2], p.%s)\n\te.AddID(%sField%s, append([]byte(nil), scratch[:2]...))\n",
-				f.GoName, tg.Name, f.GoName)
+			fmt.Fprintf(buf, "\tvar b%s [2]byte\n\tbinary.BigEndian.PutUint16(b%s[:], p.%s)\n\te.AddID(%sField%s, b%s[:])\n",
+				f.GoName, f.GoName, f.GoName, tg.Name, f.GoName, f.GoName)
 		case "uint8", "byte":
 			fmt.Fprintf(buf, "\te.AddID(%sField%s, []byte{p.%s})\n", tg.Name, f.GoName, f.GoName)
 		}
