@@ -284,11 +284,11 @@ func TestUnwrapDeclaredLengthTooLarge(t *testing.T) {
 func TestDecodeMalformedPayloads(t *testing.T) {
 	schema := testSchema(t)
 	cases := [][]byte{
-		{},                          // empty
-		{5},                        // count says 5 fields, nothing follows
-		{1, 1},                     // id present, varint length missing
+		{},     // empty
+		{5},    // count says 5 fields, nothing follows
+		{1, 1}, // id present, varint length missing
 		{1, 1, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80}, // varint too long
-		{1, 1, 200},                // length 200, way more than remaining
+		{1, 1, 200}, // length 200, way more than remaining
 	}
 	for i, c := range cases {
 		if _, err := Decode(schema, c); err == nil {

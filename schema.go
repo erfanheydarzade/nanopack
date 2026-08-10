@@ -36,14 +36,14 @@ import "errors"
 // Sentinel errors returned by this package. Callers can compare with
 // errors.Is.
 var (
-	ErrUnknownField    = errors.New("nanopack: unknown field name in schema")
-	ErrTooManyFields   = errors.New("nanopack: schema supports at most 255 fields")
-	ErrShortHeader     = errors.New("nanopack: truncated header")
-	ErrShortBody       = errors.New("nanopack: truncated body")
-	ErrBadVarint       = errors.New("nanopack: malformed varint length")
-	ErrFieldIDNotFound = errors.New("nanopack: field id not present in schema")
-	ErrBadMagic        = errors.New("nanopack: bad magic byte, out of sync")
-	ErrBadCRC          = errors.New("nanopack: CRC mismatch, packet corrupted")
+	ErrUnknownField       = errors.New("nanopack: unknown field name in schema")
+	ErrTooManyFields      = errors.New("nanopack: schema supports at most 255 fields")
+	ErrShortHeader        = errors.New("nanopack: truncated header")
+	ErrShortBody          = errors.New("nanopack: truncated body")
+	ErrBadVarint          = errors.New("nanopack: malformed varint length")
+	ErrFieldIDNotFound    = errors.New("nanopack: field id not present in schema")
+	ErrBadMagic           = errors.New("nanopack: bad magic byte, out of sync")
+	ErrBadCRC             = errors.New("nanopack: CRC mismatch, packet corrupted")
 	ErrUnsupportedVersion = errors.New("nanopack: unsupported protocol major version")
 	ErrIncompletePacket   = errors.New("nanopack: buffer holds less than one full packet")
 	ErrPacketTooLarge     = errors.New("nanopack: declared packet length exceeds MaxPacketLen")
